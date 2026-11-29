@@ -1,11 +1,25 @@
-# Build output (CMake / Ninja)
+# =========================================================
+# Build output
+# =========================================================
 build/
 build-*/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+*.list
 
-# CMake personal presets
+# CMake
 CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
 
-# Code analysis cache (clangd)
+# =========================================================
+# Editor / IDE
+# =========================================================
+# clangd cache (the .clangd config file itself is kept)
 .cache/
 
 # VS Code: share only project-level settings
@@ -16,9 +30,18 @@ CMakeUserPresets.json
 # Uncomment if settings.json has no absolute paths
 # !.vscode/settings.json
 
-# CubeMX backup
+# STM32CubeIDE / Eclipse (if the project is ever opened there)
+.metadata/
+Debug/
+Release/
+
+# =========================================================
+# STM32CubeMX
+# =========================================================
 *.bak
 
-# OS files
+# =========================================================
+# OS
+# =========================================================
 .DS_Store
 Thumbs.db
