@@ -1,1 +1,24 @@
-firmware/build/
+# Build output (CMake / Ninja)
+build/
+build-*/
+
+# CMake personal presets
+CMakeUserPresets.json
+
+# Code analysis cache (clangd)
+.cache/
+
+# VS Code: share only project-level settings
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+# Uncomment if settings.json has no absolute paths
+# !.vscode/settings.json
+
+# CubeMX backup
+*.bak
+
+# OS files
+.DS_Store
+Thumbs.db
