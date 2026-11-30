@@ -23,12 +23,13 @@ compile_commands.json
 .cache/
 
 # VS Code: share only project-level settings
-.vscode/*
-!.vscode/launch.json
-!.vscode/tasks.json
-!.vscode/extensions.json
+# VS Code: share only project-level settings (any folder)
+**/.vscode/*
+!**/.vscode/launch.json
+!**/.vscode/tasks.json
+!**/.vscode/extensions.json
 # Uncomment if settings.json has no absolute paths
-# !.vscode/settings.json
+# !**/.vscode/settings.json
 
 # STM32CubeIDE / Eclipse (if the project is ever opened there)
 .metadata/
