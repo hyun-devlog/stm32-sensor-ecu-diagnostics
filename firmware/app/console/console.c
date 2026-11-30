@@ -23,9 +23,9 @@ _write()까지 가도록 만듦 -> Console_Init()의 역할
 
 #include "usart.h" // huart2 선언, HAL UART 함수
 
+/* 1일 때 안쪽 코드 컴파일, 0일 때 안쪽 코드 사라지고 빈 함수만 남음*/
 void Console_Init(void) {
-#if CONSOLE_ENABLE /* 1일 때 안쪽 코드 컴파일, 0일 때 안쪽 코드 사라지고 빈 \
-                      함수만 남음*/
+#if CONSOLE_ENABLE
   setvbuf(stdout, NULL, _IONBF, 0); /*버퍼링 끄기*/
 #endif
 }
@@ -52,7 +52,8 @@ int _write(int file, char *ptr, int len) {
   반환값 - 성공하면 실제로 출력한 바이트 수, 실패하면 -1 (+ errno에 오류 종류 저장)
   */
 
-#if CONSOLE_ENABLE /* UART로 전송 */
+/* UART로 전송 */
+#if CONSOLE_ENABLE
   if ((file != STDOUT_FILENO) && (file != STDERR_FILENO)) {
     errno = EBADF;
     return -1;
@@ -70,8 +71,9 @@ int _write(int file, char *ptr, int len) {
   CONSOLE_TX_TIMEOUT_MS : 최대 대기 시간
   */
 
+  /* UART로 전송 */
   if (HAL_UART_Transmit(&huart2, (uint8_t *)ptr, chunk,
-                        CONSOLE_TX_TIMEOUT_MS) != HAL_OK) { /* UART로 전송 */
+                        CONSOLE_TX_TIMEOUT_MS) != HAL_OK) { 
     errno = EIO;
     return -1;
   }

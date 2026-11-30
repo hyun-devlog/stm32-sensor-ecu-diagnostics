@@ -32,7 +32,7 @@ A.
 // 1 : printf 출력이 USART2로 나감 
 // 0 : 출력 관련 코드가 아예 컴파일되지 않음
 #ifndef CONSOLE_ENABLE // 아직 정의되지 않았을 때만 기본값 1 사용 
-#define CONSOLE_ENABLE
+#define CONSOLE_ENABLE          1
 #endif
 
 // 송신 타임아웃 
