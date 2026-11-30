@@ -34,7 +34,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+// main.c 전용 매크로를 넣는 곳
+#define LED_TOGGLE_PERIOD_MS    500U   
+#define ALIVE_PRINT_PERIOD_MS   1000U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -105,6 +107,13 @@ int main(void)
   printf("[BOOT] Build: %s %s\r\n", __DATE__, __TIME__);
   // SystemCoreclock : 현재 CPU 클럭 주파수(Hz) 담고 있음
   printf("[BOOT] SystemCoreClock = %lu Hz \r\n", (unsigned long)SystemCoreClock);
+
+  // last_toggle_ms: LED를 마지막으로 토글한 시각 
+  uint32_t last_toggle_ms = HAL_GetTick(); 
+  // last_print_ms: 메시지를 마지막으로 출력한 시각 
+  uint32_t last_print_ms = last_toggle_ms;
+  // alive_count: 지금까지 출력한 횟수
+  uint32_t alive_count = 0U;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -114,6 +123,27 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    // 현재 시각 읽기 - Non-Blocking 방식 사용
+    /*
+    Blocking 방식: 다 처리될 동안 기다리는 방식 (ex. HAL_Delay())
+    Non-Blocking 방식: 기다리지 않고, 할 때 하는 방식 (ex. HAL_GetTick())
+    */
+    uint32_t now_ms = HAL_GetTick();
+
+    // 시간이 됐는지 확인 - 마지막 토글 후 500 ms 이상 지났는가?
+    if ((now_ms - last_toggle_ms) >= LED_TOGGLE_PERIOD_MS) {
+      // 마지막 실행 시각 갱신
+      last_toggle_ms = now_ms;
+      // LED 토글
+      HAL_GPIO_TogglePin(LD4_GPIO_Port, LD4_Pin);
+    }
+
+    if ((now_ms - last_print_ms) >= ALIVE_PRINT_PERIOD_MS) {
+      last_print_ms = now_ms;
+      // 주기 출력 
+      printf("[ALIVE] %lu ms, count = %lu\r\n", (unsigned long)now_ms, (unsigned long)alive_count);
+      alive_count++;
+    }
   }
   /* USER CODE END 3 */
 }
