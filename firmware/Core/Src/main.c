@@ -23,7 +23,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h> // printf()의 선언 포함 - 이 헤더 없으면 implicit declaration of function printf 경고 출력
+#include "console.h" // Console_Init() 선언
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -72,24 +73,38 @@ int main(void)
   /* MCU Configuration--------------------------------------------------------*/
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
-  HAL_Init();
+  HAL_Init(); // HAL 초기화, SysTick 1 ms 타이머 시작 
 
   /* USER CODE BEGIN Init */
 
   /* USER CODE END Init */
 
   /* Configure the system clock */
-  SystemClock_Config();
+  SystemClock_Config(); // Clock 설정: HSI16 → PLL → 64 MHz 
 
   /* USER CODE BEGIN SysInit */
 
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
-  MX_GPIO_Init();
-  MX_USART2_UART_Init();
+  MX_GPIO_Init(); // PA5(LD4) 등 GPIO 초기화
+  MX_USART2_UART_Init(); // USART2 115200 8N1 초기화
   /* USER CODE BEGIN 2 */
-
+  // USER CODE BEGIN 2에 넣는 이유 - Console은 USART2 115200 8N1 초기화가 끝난 후 사용 가능
+  // 이 전에 printf를 호출하면, HAL_UART_Transmit()이 아직 준비되지 않은 UART라고 판단 후 실패 반환
+  // USER CODE BEGIN 2는 모든 주변장치 초기화가 끝난 직후이자, 메인 루프가 시작되기 전
+  Console_Init(); // Console 초기화 - stdout 버퍼링 끄기, 반드시 첫 printf보다 먼저 호출 필요
+  
+  printf("\r\n"); // 빈 줄 먼저 출력 - 부팅 메시지 깔끔하게 시작하기
+  // \r\n을 사용하는 이유는 
+  // \r : Carriage Return (CR) - 커서를 준의 맨 앞으로 옮기기
+  // \n : Line Feed (LF) - 커서를 한 줄 아래로 옮기기
+  // 시리얼 터미널은 받은 바이트를 그대로 처리 - \n을 알아서 처리하지 않음
+  // \n만 보내면 줄만 내려가고 커서가 줄 앞으로 가지 않음 - 계단식처럼 오른쪽으로 밀림
+  printf("[BOOT] STM32 Sensor ECU Diagnostics - Phase 0 Bring-up\r\n");
+  printf("[BOOT] Build: %s %s\r\n", __DATE__, __TIME__);
+  // SystemCoreclock : 현재 CPU 클럭 주파수(Hz) 담고 있음
+  printf("[BOOT] SystemCoreClock = %lu Hz \r\n", (unsigned long)SystemCoreClock);
   /* USER CODE END 2 */
 
   /* Infinite loop */
