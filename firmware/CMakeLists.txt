@@ -57,6 +57,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     app/dem/dem.c
     app/sensor/sensor.c
     app/monitor/monitor.c
+    app/warning/warning.c
 )
 
 # Add include paths - include 경로(header를 찾을 폴더 목록)
@@ -68,6 +69,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     app/dem
     app/sensor
     app/monitor
+    app/warning
 )
 
 # compile 할 때 정의할 매크로

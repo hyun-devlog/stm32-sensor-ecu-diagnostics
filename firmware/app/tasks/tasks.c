@@ -7,23 +7,25 @@
 #include "sensor.h"
 #include "monitor.h"
 #include "dem.h"
+#include "warning.h"
 
 #define TASK_SENSOR_PERIOD_MS    10U
 #define TASK_MONITOR_PERIOD_MS   100U
+#define TASK_WARNING_PERIOD_MS   10U 
 #define TASK_STATUS_PERIOD_MS    500U
-#define TASK_LED_PERIOD_MS       500U
 
 static void Task_Sensor(void);
 static void Task_Monitor(void);
+static void Task_Warning(void);
 static void Task_Status(void);
-static void Task_Led(void);
 
+// 작업 표 순서를 Monitor 다음, Status 앞에 둬서 Monitor가 판정을 보고한 직후 바로 경고등에 반영
 static Sched_Task s_task_table[] = {
     /* name       run            period_ms                last_run_ms */
     { "sensor",   Task_Sensor,   TASK_SENSOR_PERIOD_MS,   0U },
     { "monitor",  Task_Monitor,  TASK_MONITOR_PERIOD_MS,  0U },
+    { "warning",  Task_Warning,  TASK_WARNING_PERIOD_MS,  0U },
     { "status",   Task_Status,   TASK_STATUS_PERIOD_MS,   0U },
-    { "led",      Task_Led,      TASK_LED_PERIOD_MS,      0U },
 };
 
 #define TASK_COUNT  ((uint8_t)(sizeof(s_task_table) / sizeof(s_task_table[0])))
@@ -116,7 +118,7 @@ static void Task_Status(void)
     printf(" | %s\r\n", s_indicator_name[Dem_GetIndicatorStatus()]);
 }
 
-static void Task_Led(void)
+static void Task_Warning(void)
 {
-    HAL_GPIO_TogglePin(LD4_GPIO_Port, LD4_Pin);
+    Warning_Update(Dem_GetIndicatorStatus(), HAL_GetTick());
 }

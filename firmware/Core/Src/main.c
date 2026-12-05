@@ -30,6 +30,7 @@
 #include "dem.h"
 #include "sensor.h"
 #include "monitor.h"
+#include "warning.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -119,6 +120,7 @@ int main(void)
   Dem_Init(); // Dem_Init을 먼저 부르는 이유는 테스트 작업이 처음 실행되기 전에 DEM이 반드시 0x50으로 초기화되어있어야 함
   Sensor_Init();
   Monitor_Init();
+  Warning_Init(HAL_GetTick());
   Tasks_Init(HAL_GetTick());
   /* USER CODE END 2 */
 
