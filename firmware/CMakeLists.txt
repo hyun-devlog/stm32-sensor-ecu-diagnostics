@@ -52,12 +52,14 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     app/console/console.c # console.c를 컴파일해서 firmware.elf에 넣기 
+    app/sched/sched.c
 )
 
 # Add include paths - include 경로(header를 찾을 폴더 목록)
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     app/console # compiler가 #include "console.h"를 만다면 이 폴더에서 찾아보라는 의미
+    app/sched
 )
 
 # compile 할 때 정의할 매크로
