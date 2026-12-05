@@ -40,3 +40,36 @@ void Sched_Init(Sched_Task *tasks, uint8_t task_count, uint32_t now_ms) {
     s_tasks = tasks;
     s_task_count = task_count;
 }
+
+// 시간이 된 작업 실행 - scheduler의 핵심 (메인 루프가 계속 호출하면, 그때마다 작업 목록을 훑어서 시간이 된 작업만 골라 실행)
+void Sched_Run(uint32_t now_ms) {
+    if (s_tasks == NULL) {
+        return; // Fail-Safe : 잘못되어도 아무것도 실행하지 않음
+    }
+
+    for (uint8_t i = 0U; i < s_task_count; i++) {
+        Sched_Task *task = &s_tasks[i];
+
+        if (task -> run == NULL) { // 실행할 수 없는 작업 건너뛰기
+            continue;
+        }
+
+        // 흐른 시간
+        uint32_t elapsed_ms = now_ms - task -> last_run_ms;
+
+        // 아직 시간이 안 됐으면 건너뛰기
+        if (elapsed_ms < task -> period_ms) {
+            continue;
+        }
+
+        // 다음 기준 시각 정하기 
+        if (elapsed_ms >= (2U * task -> period_ms)) {
+            task -> last_run_ms = now_ms;
+        } else {
+            task -> last_run_ms += task->period_ms;
+        }
+
+        // 작업 실행 
+        task->run();
+    }
+}
