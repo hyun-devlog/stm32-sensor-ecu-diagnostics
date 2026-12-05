@@ -13,6 +13,8 @@ DEM은 이벤트마다 2종류의 정보를 가지고 있어야 함
 
 #include "dem.h"
 
+#include <stdbool.h>
+
 #define DEM_DEBOUNCE_FAIL_THRESHOLD 3U // 연속 FAILED가 몇 번이면 확정할지 
 #define DEM_UDS_STATUS_INIT (DEM_UDS_STATUS_TNCSLC | DEM_UDS_STATUS_TNCTOC) // 시작할 때와 삭제했을 때의 상태 바이트
 
@@ -60,11 +62,15 @@ static const Dem_EventConfigType s_event_config[DEM_EVENT_COUNT] = {
 // 이벤트 상태 (RAM에 있음) - 상태 바이트는 반드시 DEM 함수를 통해서만 변경 가능 
 static Dem_EventDataType s_event_data[DEM_EVENT_COUNT];
 
+static void Dem_ResetEvent(Dem_EventDataType *event) {
+    event->status           = DEM_UDS_STATUS_INIT;      // 모든 상태를 0x50으로 맞춤
+    event->fail_counter     = 0U;                       // 모든 상태를 카운터 0으로 맞춤 
+}
+
 void Dem_Init(void) {
     for (uint8_t i = 0U; i < (uint8_t)DEM_EVENT_COUNT; i++) {
         // 0x50: 아직 판정하지 않은 상태 
-        s_event_data[i].status          = DEM_UDS_STATUS_INIT;  // 모든 상태를 0x50으로 맞춤
-        s_event_data[i].fail_counter    = 0U;                   // 모든 상태를 카운터 0으로 맞춤 
+        Dem_ResetEvent(&s_event_data[i]);
     }
 }
 
@@ -153,3 +159,74 @@ void Dem_SetEventStatus(Dem_EventIdType event_id, Dem_EventStatusType status) {
     }
 }
 
+/*
+조회, 삭제, 경고등, 운전 사이클
+*/
+uint8_t Dem_GetDtcStatus(Dem_EventIdType event_id) {
+    // 범위 확인 후 배열에서 값 꺼내서 돌려줌 
+    if ((uint32_t)event_id >= (uint32_t)DEM_EVENT_COUNT) {
+        return 0U;
+    }
+    // 값 복사 후 돌려줌  - 상태 바이트는 DEM에서만 변경 가능 
+    return s_event_data[event_id].status;
+}
+
+void Dem_ClearAllDtc(void) {
+    // 삭제 후 상태가 0x50인 이유 - ISO 14229-1에서 삭제(0x14) 후에는 모든 DTC가 마지막 삭제 이후 아직 판정하지 않음 상태가 됨
+    for (uint8_t i = 0U; i < (uint8_t)DEM_EVENT_COUNT; i++) {
+        Dem_ResetEvent(&s_event_data[i]);
+    }
+}
+
+Dem_IndicatorType Dem_GetIndicatorStatus(void) {
+    // 우선 순위 판단
+    Dem_IndicatorType indicator = DEM_INDICATOR_OFF;
+    
+    // 이벤트 8개 중 하나라도 해당하면 경고등에 반영됨 
+    // 우선 순위 1(가장 높음): 어떤 이벤트든 경고등 요청 (WIR) - 결과: WARNING 
+    // 우선 순위 2: 어떤 이벤트든 고장 의심(PDTC) - 결과: PENDING
+    // 우선 순위 3: 둘다 없음 - 결과: OFF
+    for (uint8_t i = 0U; i < (uint8_t)DEM_EVENT_COUNT; i++) {
+        uint8_t status = s_event_data[i].status;
+
+        if ((status & DEM_UDS_STATUS_WIR) != 0U) { // 결과가 0이 아니면 해당 비트가 On 상태 
+            // WARNING 찾으면 break - 더 높은 단계가 없음, 나머지는 볼 필요가 없음 
+            indicator = DEM_INDICATOR_WARNING;
+            break;
+        }
+
+        if ((status & DEM_UDS_STATUS_PDTC) != 0U) {
+            // PENDING은 뒤쪽에 WARNING이 있을 수 있기 때문에 끝까지 확인 
+            indicator = DEM_INDICATOR_PENDING;
+        }
+    }
+    return indicator;
+}
+
+// 운전 사이클(자동차에서 시동을 켜고 끄는 한 번) 종료 
+// 사이클이 끝날 때 DEM은 이번 사이클의 기록을 정리하고 다음 사이클을 준비 
+// 순서가 중요 : 판단을 다음 사이클 준비보다 먼저 해야함
+void Dem_OperationCycleEnd(void) {
+    for (uint8_t i = 0U; i < (uint8_t)DEM_EVENT_COUNT; i++) {
+        Dem_EventDataType *event = &s_event_data[i];
+
+        // 이번 사이클에 판정했는지, 고장이 있었는지 확인 
+        // TNCTOC (이번 사이클 미판정) : Off이면 판정한 것
+        // TFTOC (이번 사이클 고장) : On이면 고장이 있었음 
+        bool tested_this_cycle = ((event->status & DEM_UDS_STATUS_TNCTOC) == 0U);
+        bool failed_this_cycle = ((event->status & DEM_UDS_STATUS_TFTOC) != 0U);
+
+        // 깨끗한 사이클이었으면 의심 상태 해제
+        if (tested_this_cycle && !failed_this_cycle) {
+            // 판정은 했는데, 고장이 없다면 : pendingDTC 비트 Off (한 사이클 동안 정상이었으므로)
+            // 판정을 하지 않음: 그대로 (pendingDTC를 Off할 근거가 없음)
+            // CDTC와 WIR은 건들지 않음: 삭제할 때만 꺼지는 정책 - 실제 차량에서는 여러 사이클 동안 정상이면 자동으로 지워주는 DTC Aging 기능도 있음 
+            event->status &= (uint8_t)~DEM_UDS_STATUS_PDTC;
+        }
+
+        // 다음 사이클 준비 
+        event->status &= (uint8_t)~DEM_UDS_STATUS_TFTOC;    // 이번 사이클 고장(TFTOC) Off - 새 사이클 시작하므로 
+        event->status |= DEM_UDS_STATUS_TNCTOC;             // 이번 사이클 미판정(TNCTOC) Off - 새 사이클에서는 아직 판정하지 않았으므로
+        event->fail_counter = 0U;                           // 디바이스 카운터를 0으로 되돌리기 0 - 시동을 껐다 키면, 이전 사이클의 고장 횟수를 이어서 카운트 하지 않음
+    }
+}
