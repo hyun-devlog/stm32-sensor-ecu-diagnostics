@@ -55,6 +55,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     app/sched/sched.c
     app/tasks/tasks.c
     app/dem/dem.c
+    app/sensor/sensor.c
 )
 
 # Add include paths - include 경로(header를 찾을 폴더 목록)
@@ -64,6 +65,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     app/sched
     app/tasks
     app/dem
+    app/sensor
 )
 
 # compile 할 때 정의할 매크로
