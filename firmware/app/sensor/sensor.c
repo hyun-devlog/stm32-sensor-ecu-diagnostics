@@ -12,8 +12,9 @@
 #define SENSOR_PEDAL_MAX_PERMILLE   1000U
 
 #if SENSOR_USE_FAKE
-#define FAKE_PEDAL_STEP_PERMILLE    2U  /* per Sensor_Update() call */
-#define FAKE_LM35_DECI_C            250 /* 25.0 degC */
+#define FAKE_PEDAL_STEP_PERMILLE    2U      /* per Sensor_Update() call */
+#define FAKE_PEDAL_START_PERMILLE   500U    /* 50.0 % */
+#define FAKE_LM35_DECI_C            250     /* 25.0 degC */
 #endif
 
 static SensorData s_data;
@@ -28,6 +29,7 @@ void Sensor_Init(void) {
     s_data.valid_flags      = 0U;   // 모든 Sensor를 유효하지 않음으로 변경
 
 #if SENSOR_USE_FAKE
+    s_data.pedal_permille = FAKE_PEDAL_START_PERMILLE;
     s_fake_rising = true;
 #endif
 }

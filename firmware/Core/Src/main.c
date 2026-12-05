@@ -28,6 +28,8 @@
 #include "sched.h"
 #include "tasks.h"
 #include "dem.h"
+#include "sensor.h"
+#include "monitor.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -107,7 +109,16 @@ int main(void)
   // SystemCoreclock : 현재 CPU 클럭 주파수(Hz) 담고 있음
   printf("[BOOT] SystemCoreClock = %lu Hz\r\n", (unsigned long)SystemCoreClock);
 
+  /*
+  초기화 순서 (보고 받는 쪽부터 보고하는 쪽 순서로 초기화)
+  1. Dem_Init : Monitor가 보고하기 전에 DEM이 0x50으로 준비가 되어있어야 함
+  2. Sensor_Init: 센서 값을 유효하지 않음으로 시작 
+  3. Monitor_Init: Hysteresis 상태 초기화 
+  4. Tasks_Init: 마지막에 작업 등록 
+  */
   Dem_Init(); // Dem_Init을 먼저 부르는 이유는 테스트 작업이 처음 실행되기 전에 DEM이 반드시 0x50으로 초기화되어있어야 함
+  Sensor_Init();
+  Monitor_Init();
   Tasks_Init(HAL_GetTick());
   /* USER CODE END 2 */
 
