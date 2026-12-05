@@ -27,6 +27,7 @@
 #include "console.h" // Console_Init() 선언
 #include "sched.h"
 #include "tasks.h"
+#include "dem.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -101,11 +102,12 @@ int main(void)
   // \n : Line Feed (LF) - 커서를 한 줄 아래로 옮기기
   // 시리얼 터미널은 받은 바이트를 그대로 처리 - \n을 알아서 처리하지 않음
   // \n만 보내면 줄만 내려가고 커서가 줄 앞으로 가지 않음 - 계단식처럼 오른쪽으로 밀림
-  printf("[BOOT] STM32 Sensor ECU Diagnostics - Phase 0 Bring-up\r\n");
+  printf("[BOOT] STM32 Sensor ECU Diagnostics - Phase 1 DEM\r\n");
   printf("[BOOT] Build: %s %s\r\n", __DATE__, __TIME__);
   // SystemCoreclock : 현재 CPU 클럭 주파수(Hz) 담고 있음
-  printf("[BOOT] SystemCoreClock = %lu Hz \r\n", (unsigned long)SystemCoreClock);
+  printf("[BOOT] SystemCoreClock = %lu Hz\r\n", (unsigned long)SystemCoreClock);
 
+  Dem_Init(); // Dem_Init을 먼저 부르는 이유는 테스트 작업이 처음 실행되기 전에 DEM이 반드시 0x50으로 초기화되어있어야 함
   Tasks_Init(HAL_GetTick());
   /* USER CODE END 2 */
 
